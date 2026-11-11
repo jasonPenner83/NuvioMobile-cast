@@ -89,6 +89,7 @@ import com.nuvio.app.features.watchprogress.ContinueWatchingPreferencesRepositor
 import com.nuvio.app.features.watchprogress.ContinueWatchingPreferencesUiState
 import com.nuvio.app.navigation.LocalUseNativeNavigation
 import com.nuvio.app.features.party.PartyRepository
+import com.nuvio.app.features.cast.CastSender
 import com.nuvio.app.features.p2p.P2pSettingsRepository
 import com.nuvio.app.isIos
 import nuvio.composeapp.generated.resources.Res
@@ -114,6 +115,7 @@ private fun SettingsPage.isEnabledByPolicy(): Boolean =
     when (this) {
         SettingsPage.SupportersContributors -> AppFeaturePolicy.supportersContributorsPageEnabled
         SettingsPage.PlaybackP2p -> P2pSettingsRepository.isVisible
+        SettingsPage.PlaybackCast -> CastSender.isSupported
         SettingsPage.PlaybackBuffer -> !isIos
         else -> true
     }
@@ -662,7 +664,8 @@ private fun MobileSettingsScreen(
                 SettingsPage.PlaybackSubtitles,
                 SettingsPage.PlaybackVideo,
                 SettingsPage.PlaybackBuffer,
-                SettingsPage.PlaybackP2p -> playbackSettingsContent(
+                SettingsPage.PlaybackP2p,
+                SettingsPage.PlaybackCast -> playbackSettingsContent(
                     isTablet = false,
                     page = page,
                     onPageChange = onPageChange,
@@ -1063,7 +1066,8 @@ private fun TabletSettingsScreen(
                     SettingsPage.PlaybackSubtitles,
                     SettingsPage.PlaybackVideo,
                     SettingsPage.PlaybackBuffer,
-                    SettingsPage.PlaybackP2p -> playbackSettingsContent(
+                    SettingsPage.PlaybackP2p,
+                    SettingsPage.PlaybackCast -> playbackSettingsContent(
                         isTablet = true,
                         page = page,
                         onPageChange = ::openInlinePage,

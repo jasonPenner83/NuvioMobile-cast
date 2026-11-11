@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nuvio.app.core.ui.NuvioTokens
 import com.nuvio.app.core.ui.nuvio
+import com.nuvio.app.features.cast.CastSender
 import com.nuvio.app.features.p2p.P2pSettingsRepository
 import com.nuvio.app.features.player.PlayerSettingsRepository
 import com.nuvio.app.isIos
@@ -120,7 +121,12 @@ internal fun settingsSearchEntries(
         PlayerSettingsRepository.ensureLoaded()
         PlayerSettingsRepository.uiState
     }.collectAsStateWithLifecycle()
-    val playbackSections = visiblePlaybackSections(isIos, playerSettings.androidPlaybackEngine, P2pSettingsRepository.isVisible)
+    val playbackSections = visiblePlaybackSections(
+        isIos,
+        playerSettings.androidPlaybackEngine,
+        P2pSettingsRepository.isVisible,
+        castVisible = CastSender.isSupported,
+    )
     val entries = mutableListOf<SettingsSearchEntry>()
 
     fun add(

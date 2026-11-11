@@ -18,16 +18,19 @@ internal enum class PlaybackSection(
     Video(SettingsPage.PlaybackVideo, Res.string.settings_playback_page_video_description),
     Buffer(SettingsPage.PlaybackBuffer, Res.string.settings_playback_page_buffer_description),
     P2p(SettingsPage.PlaybackP2p, Res.string.settings_playback_page_p2p_description),
+    Cast(SettingsPage.PlaybackCast, Res.string.settings_playback_page_cast_description),
 }
 
 internal fun visiblePlaybackSections(
     ios: Boolean,
     engine: AndroidPlaybackEngine,
     p2pVisible: Boolean,
+    castVisible: Boolean = false,
 ): List<PlaybackSection> = PlaybackSection.entries.filter { section ->
     when (section) {
         PlaybackSection.Buffer -> !ios && engine != AndroidPlaybackEngine.Libmpv
         PlaybackSection.P2p -> p2pVisible
+        PlaybackSection.Cast -> castVisible
         else -> true
     }
 }

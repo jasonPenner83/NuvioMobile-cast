@@ -62,3 +62,6 @@
 -dontwarn org.conscrypt.**
 -dontwarn org.bouncycastle.**
 -dontwarn org.openjsse.**
+
+# Google Cast: the OptionsProvider is instantiated by class name from the manifest meta-data.
+-keep class com.nuvio.app.features.cast.CastOptionsProvider { *; }

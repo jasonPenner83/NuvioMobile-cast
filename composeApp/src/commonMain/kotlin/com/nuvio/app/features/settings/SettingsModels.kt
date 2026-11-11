@@ -5,6 +5,7 @@ import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Dns
@@ -133,6 +134,11 @@ internal enum class SettingsPage(
     ),
     PlaybackP2p(
         titleRes = Res.string.settings_playback_page_p2p,
+        category = SettingsCategory.Watch,
+        parentPage = Playback,
+    ),
+    PlaybackCast(
+        titleRes = Res.string.settings_playback_page_cast,
         category = SettingsCategory.Watch,
         parentPage = Playback,
     ),
@@ -277,4 +283,5 @@ internal val SettingsPage.icon: ImageVector
         SettingsPage.PlaybackVideo -> Icons.Default.VideoSettings
         SettingsPage.PlaybackBuffer -> Icons.Default.NetworkCheck
         SettingsPage.PlaybackP2p -> Icons.Default.Hub
+        SettingsPage.PlaybackCast -> Icons.Default.Cast
     }

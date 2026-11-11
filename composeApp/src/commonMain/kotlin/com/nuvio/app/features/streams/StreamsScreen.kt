@@ -33,6 +33,7 @@ import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.SearchOff
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -53,6 +54,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -66,6 +68,12 @@ import com.nuvio.app.core.ui.NuvioBottomSheetActionRow
 import com.nuvio.app.core.ui.NuvioBottomSheetDivider
 import com.nuvio.app.core.ui.NuvioModalBottomSheet
 import com.nuvio.app.core.ui.NuvioToastController
+import com.nuvio.app.features.cast.CastDeviceButton
+import com.nuvio.app.features.cast.CastSender
+import com.nuvio.app.features.cast.CastSessionState
+import com.nuvio.app.features.cast.CastSettingsRepository
+import com.nuvio.app.features.cast.ui.CastPlaybackContext
+import com.nuvio.app.features.cast.ui.CastStreamPickerSheet
 import com.nuvio.app.core.ui.backdropControlColor
 import com.nuvio.app.core.ui.dismissNuvioBottomSheet
 import com.nuvio.app.core.ui.featherArtwork
@@ -163,6 +171,16 @@ fun StreamsScreen(
     val streamLinkCopiedText = stringResource(Res.string.streams_link_copied)
     val noDirectStreamLinkText = stringResource(Res.string.streams_no_direct_link)
     var streamActionsTarget by remember(videoId) { mutableStateOf<StreamItem?>(null) }
+    var showCastPicker by remember(videoId) { mutableStateOf(false) }
+    val castState by CastSender.state.collectAsStateWithLifecycle()
+    LaunchedEffect(castState) {
+        val connected = castState as? CastSessionState.Connected
+        if (connected != null) {
+            CastSettingsRepository.applySuggestionIfUnset(connected.modelName)
+        } else {
+            showCastPicker = false
+        }
+    }
     val downloadScope = rememberCoroutineScope()
     var preferredFilterApplied by remember(videoId) { mutableStateOf(false) }
     val episodeProgress = watchProgressUiState.progressForVideo(
@@ -298,6 +316,53 @@ fun StreamsScreen(
                     .size(40.dp),
                 containerColor = MaterialTheme.colorScheme.background.copy(alpha = 0.45f),
                 contentColor = MaterialTheme.colorScheme.onBackground,
+            )
+            if (CastSender.isSupported) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.background.copy(alpha = 0.45f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CastDeviceButton(modifier = Modifier.size(40.dp))
+                }
+                (castState as? CastSessionState.Connected)?.let { connected ->
+                    FilledTonalButton(
+                        onClick = { showCastPicker = true },
+                        modifier = Modifier.height(40.dp),
+                    ) {
+                        Text(
+                            text = stringResource(Res.string.cast_action_cast_to, connected.deviceName),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        }
+
+        val connectedCast = castState as? CastSessionState.Connected
+        if (showCastPicker && connectedCast != null) {
+            CastStreamPickerSheet(
+                deviceName = connectedCast.deviceName,
+                streams = uiState.groups.flatMap { it.streams },
+                playback = CastPlaybackContext(
+                    title = title,
+                    subtitle = if (isEpisode) {
+                        listOfNotNull(
+                            "S${seasonNumber}E${episodeNumber}",
+                            episodeTitle?.takeIf { it.isNotBlank() },
+                        ).joinToString(" · ")
+                    } else {
+                        null
+                    },
+                    posterUrl = poster ?: episodeThumbnail,
+                    season = seasonNumber,
+                    episode = episodeNumber,
+                    startPositionMs = effectiveResumePositionMs ?: 0L,
+                ),
+                onDismiss = { showCastPicker = false },
             )
         }
 
