@@ -39,6 +39,23 @@ On a head unit that blocks video while driving or blocks taps, use a proxy such 
 with its MITM options (for example `video_in_motion` and `remove_tap_restriction`). Ford Sync 3
 also needs `legacy = true`.
 
+## Sending videos from a phone
+
+A real Google Cast target isn't possible: only Google-certified Chromecast and Android TV
+devices can receive Cast. These two options cover the same idea:
+
+- **Share sheet ("Play on car")**, on the phone running Android Auto. In YouTube, a browser, or
+  any app that shares a link, tap Share → *Play on car*. YouTube links are resolved on the phone
+  (separate video and audio tracks merged). Direct video links (mp4, m3u8, mkv, webm…) play
+  as they are. If Nuvio isn't open on the car yet, the video plays when it opens.
+- **Passenger page**, for any phone on the same Wi-Fi as the Android Auto phone (for example the
+  aa-proxy-rs Pi's network or the phone's hotspot). While Nuvio is open on the car, the idle
+  screen shows an address like `http://192.168.4.23:8765`. Open it in any browser, paste a
+  link, and tap *Play on car*. The page also has play/pause, seek and stop buttons. There's no
+  login: anyone on that Wi-Fi can use it.
+
+Web pages that aren't YouTube or a direct video file (Netflix, Twitch pages…) are rejected.
+
 ## Not in this milestone
 
 - Torrent/P2P, YouTube and external-only streams. They're hidden in the car stream list.

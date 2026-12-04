@@ -8,6 +8,15 @@ import androidx.car.app.validation.HostValidator
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import com.nuvio.app.NuvioAppBootstrap
+import com.nuvio.app.car.cast.CarCastCommand
+import com.nuvio.app.car.cast.CarCastHub
+import com.nuvio.app.car.cast.CarCastWebServer
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.launch
 import com.nuvio.app.car.screens.CarHomeScreen
 import com.nuvio.app.features.addons.AddonRepository
 import com.nuvio.app.features.profiles.ProfileRepository
@@ -37,8 +46,11 @@ class NuvioCarSession : Session() {
         val player = CarPlayer(carContext)
         val surface = CarVideoSurface(carContext, player)
         surface.register()
+        val cast = CarCastBridge(player, surface)
+        cast.start()
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onDestroy(owner: LifecycleOwner) {
+                cast.stop()
                 surface.unregister()
                 player.release()
             }
@@ -55,5 +67,67 @@ internal object CarAppData {
             runCatching { ProfileRepository.loadCachedProfiles() }
         }
         AddonRepository.initialize()
+    }
+}
+
+/**
+ * Connects the car to [CarCastHub]: plays what phones send (share sheet or the passenger page),
+ * runs remote commands, and runs the passenger web server while the car session is alive.
+ */
+internal class CarCastBridge(
+    private val player: CarPlayer,
+    private val surface: CarVideoSurface,
+) {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val web = CarCastWebServer()
+
+    fun start() {
+        CarCastHub.carConnected = true
+        web.start()
+        val addresses = web.addresses()
+        if (addresses.isNotEmpty()) {
+            surface.castHint = "Send videos from a phone: ${addresses.first()}"
+        }
+        scope.launch {
+            CarCastHub.pending.filterNotNull().collect { item ->
+                player.play(
+                    url = item.videoUrl,
+                    headers = item.headers,
+                    title = item.title,
+                    subtitle = item.subtitle,
+                    audioUrl = item.audioUrl,
+                )
+                CarCastHub.consume(item)
+            }
+        }
+        scope.launch {
+            var lastSeen = CarCastHub.commands.value?.first
+            CarCastHub.commands.filterNotNull().collect { (id, command) ->
+                if (id == lastSeen) return@collect
+                lastSeen = id
+                when (command) {
+                    CarCastCommand.TOGGLE_PAUSE -> player.togglePlayPause()
+                    CarCastCommand.STOP -> player.stop()
+                    CarCastCommand.BACK -> player.seekBy(-15_000L)
+                    CarCastCommand.FORWARD -> player.seekBy(30_000L)
+                }
+            }
+        }
+        scope.launch {
+            player.state.collect { state ->
+                CarCastHub.nowPlaying = if (state.isActive) {
+                    listOfNotNull(state.title, state.subtitle).joinToString(" · ")
+                } else {
+                    null
+                }
+            }
+        }
+    }
+
+    fun stop() {
+        CarCastHub.carConnected = false
+        CarCastHub.nowPlaying = null
+        web.release()
+        scope.cancel()
     }
 }

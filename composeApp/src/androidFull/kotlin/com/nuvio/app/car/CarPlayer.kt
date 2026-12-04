@@ -13,6 +13,7 @@ import androidx.media3.effect.Presentation
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.source.MergingMediaSource
 import co.touchlab.kermit.Logger
 import com.nuvio.app.features.player.PlayerPlaybackNetworking
 import kotlinx.coroutines.CoroutineScope
@@ -83,6 +84,7 @@ class CarPlayer(private val context: Context) {
     }
 
     private var currentUrl: String? = null
+    private var currentAudioUrl: String? = null
     private var currentHeaders: Map<String, String> = emptyMap()
 
     fun play(
@@ -91,9 +93,11 @@ class CarPlayer(private val context: Context) {
         title: String,
         subtitle: String?,
         startPositionMs: Long = 0L,
+        audioUrl: String? = null,
     ) {
         releasePlayer()
         currentUrl = url
+        currentAudioUrl = audioUrl
         currentHeaders = headers
         _state.value = CarPlaybackState(
             title = title,
@@ -105,8 +109,9 @@ class CarPlayer(private val context: Context) {
             .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER)
             .setEnableDecoderFallback(true)
         val dataSourceFactory = PlayerPlaybackNetworking.createDataSourceFactory(context, headers)
+        val mediaSourceFactory = DefaultMediaSourceFactory(dataSourceFactory)
         val exo = ExoPlayer.Builder(context, renderersFactory)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
+            .setMediaSourceFactory(mediaSourceFactory)
             .setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(C.USAGE_MEDIA)
@@ -119,7 +124,18 @@ class CarPlayer(private val context: Context) {
         exo.addListener(listener)
         applyLetterbox(exo)
         surface?.let(exo::setVideoSurface)
-        exo.setMediaItem(MediaItem.fromUri(url), startPositionMs)
+        if (audioUrl.isNullOrBlank()) {
+            exo.setMediaItem(MediaItem.fromUri(url), startPositionMs)
+        } else {
+            // Separate video and audio tracks (e.g. YouTube adaptive formats).
+            exo.setMediaSource(
+                MergingMediaSource(
+                    mediaSourceFactory.createMediaSource(MediaItem.fromUri(url)),
+                    mediaSourceFactory.createMediaSource(MediaItem.fromUri(audioUrl)),
+                ),
+                startPositionMs,
+            )
+        }
         exo.playWhenReady = true
         exo.prepare()
         player = exo
@@ -209,7 +225,7 @@ class CarPlayer(private val context: Context) {
         val url = currentUrl ?: return
         val snapshot = _state.value
         val position = player?.currentPosition ?: 0L
-        play(url, currentHeaders, snapshot.title.orEmpty(), snapshot.subtitle, position)
+        play(url, currentHeaders, snapshot.title.orEmpty(), snapshot.subtitle, position, currentAudioUrl)
     }
 
     private fun releasePlayer() {

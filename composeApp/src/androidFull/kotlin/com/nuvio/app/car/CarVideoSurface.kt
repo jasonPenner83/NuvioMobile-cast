@@ -31,6 +31,13 @@ class CarVideoSurface(
             drawIdleIfNeeded()
         }
 
+    /** Extra line under the idle message, e.g. the passenger page address. */
+    var castHint: String? = null
+        set(value) {
+            field = value
+            drawIdleIfNeeded()
+        }
+
     /** Set by the home screen so a tap on the video can also bring the controls back. */
     var onSurfaceTapped: (() -> Unit)? = null
 
@@ -106,6 +113,7 @@ class CarVideoSurface(
                 val cy = area.exactCenterY()
                 canvas.drawText("Nuvio", cx, cy - 8f * scale, titlePaint)
                 canvas.drawText(idleMessage, cx, cy + 24f * scale, bodyPaint)
+                castHint?.let { canvas.drawText(it, cx, cy + 50f * scale, bodyPaint) }
             } finally {
                 surface.unlockCanvasAndPost(canvas)
             }
