@@ -16,7 +16,7 @@ import com.nuvio.app.features.home.MetaPreview
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
-internal data class CarCatalogEntry(
+data class CarCatalogEntry(
     val addonName: String,
     val manifestUrl: String,
     val catalog: AddonCatalog,
